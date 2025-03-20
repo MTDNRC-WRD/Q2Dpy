@@ -1,6 +1,7 @@
 import numpy as np
+import config
 
-def RMSE(modeled, observed):
+def obj_func(modeled, observed):
     """
 
     Parameters
@@ -11,10 +12,26 @@ def RMSE(modeled, observed):
     Returns
     -------
     scalar RMSE value
+    or
+    scalar MAE value
 
+    RMSE recommended (large errors more heavily weighted)
     """
-    err = modeled - observed
-    err_sqr = err ** 2
-    RMSE = np.sqrt(err_sqr.mean())
 
-    return RMSE
+    if config.objective_function == 'RMSE':
+
+        err = modeled - observed
+        err_sqr = err ** 2
+        RMSE = np.sqrt(err_sqr.mean())
+        return RMSE
+
+    elif config.objective_function == 'MAE':
+        abs_err = abs(modeled - observed)
+        MAE = abs_err.mean()
+        return MAE
+
+    else:
+        print("No objective Function Defined!")
+
+
+
