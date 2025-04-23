@@ -4,13 +4,13 @@ from pathlib import Path
 # calibration config file
 hec_version = '66'
 
-cal_observed = True
+cal_observed = False
 cal_indirect = False
 cal_EG_slope = False
-gen_ratecurv = False
+gen_ratecurv = True
 sim_event = False
 
-batch_process = True
+batch_process = False
 create_i0simplex = True #only works for Nelder-Mead
 algorythm = 'Nelder-Mead'  # 'Nelder-Mead' 'SCE-UA'
 objective_function = 'RMSE'  # 'RMSE' 'MAE
@@ -52,7 +52,7 @@ q_list = input_directory.joinpath('Q_list_clearwater.csv')
 simplex_filename = output_directory.joinpath('simplex_dataframe.csv')
 iterations_filename = output_directory.joinpath('model_iterations.csv')
 wse_prof_filename = output_directory.joinpath('wse_profiles_output.csv')
-rating_curve_filename = output_directory.joinpath('rating_curve_clearwater.csv')
+rating_curve_filename = output_directory.joinpath('rating_curve2_clearwater.csv')
 batch_filename = output_directory.joinpath('batch_results_clearwater2.csv')
 
 set_friction_slope = False  # overrides friction slopes prior to initial run
@@ -83,8 +83,8 @@ max_cfs = 420  # also used for sim event
 max_q = round(max_cfs / 35.3147248276, 3)
 q_divisions = 60  # number of runs, set to 1 if you want to generate single event based on q
 adjust_n_rating = True  # this adjusts the  n value dependent on the discharge, input a b and trend params (log recommended)
-a = [-0.0050303680]
-b = [0.0494779646]
+a = [-0.0057837783]
+b = [0.0501800412]
 n_regions = ['Channel']
 function_type = ['log']  # linear, log, exp, power, hyper  (note x is metric)
 max_n = [0.15]
