@@ -17,10 +17,9 @@ class FlowFileParser:
     def __init__(self, flowfl_pth):
         self.flowfile = flowfl_pth
         self._lines = None
-        self._param_dict = self._create_dict()
+        # self._param_dict = self._create_dict()
 
 
-#  this fuction appears to be redundant since this was re-written in the below fuction
     def _create_dict(self):
         out_dict = {}
 

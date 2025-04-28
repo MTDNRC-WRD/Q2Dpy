@@ -536,16 +536,17 @@ if __name__ == "__main__":
     # run nelder-mead algorithm
     if config.cal_indirect or config.cal_observed or config.cal_EG_slope is True:
         # initiate simplex
-        if config.create_i0simplex is True:
+        i0_simp = None
+        if config.create_i0_simplex is True:
             i0_simp = create_i0_simplex(config.i0_guess)
             print(f"initial simplex: {i0_simp}")
 
         if config.batch_process is False:
-            optimize_model()
+            optimize_model(i0_simp)
         else:
             for index, row in Obs_df.iterrows():
                 hecmodel.change_unsteady_flow([round(row['Q(cfs)'] / 35.315, 3)])
-                optimize_model()
+                optimize_model(i0_simp)
                 if not config.batch_filename.is_file():
                     it_df = pd.read_csv(config.iterations_filename)
                     ref_df = pd.DataFrame(columns=it_df.columns)
