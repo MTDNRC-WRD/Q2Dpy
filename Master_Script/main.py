@@ -206,7 +206,7 @@ def optimize_model(initial_simplex=None):
     if config.cal_observed is True:
         initial_values = []
         if config.cal_EG_slope is True:
-            initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+            initial_values = config.friction_slope
         elif config.independent_structures is True:
             initial_values = []
             [initial_values.append(n) for n in config.Man_n_vals]
@@ -216,7 +216,7 @@ def optimize_model(initial_simplex=None):
     elif config.cal_indirect is True:
         initial_values = []
         if config.cal_EG_slope is True:
-            initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+            initial_values = config.friction_slope
             [initial_values.append(n) for n in config.Man_n_vals]
             initial_values.append(config.Q_params_vals[0])
         elif config.independent_structures is True:
@@ -228,7 +228,7 @@ def optimize_model(initial_simplex=None):
             [initial_values.append(n) for n in config.Man_n_vals]
             initial_values.append(config.Q_params_vals[0])
     elif config.cal_EG_slope is True:
-        initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+        initial_values = config.friction_slope
     else:
         print('No defined computational method')
 
@@ -524,7 +524,7 @@ if __name__ == "__main__":
     if config.set_friction_slope is True:
         hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,
                           config.plan_filename, config.lchdf_filename)
-        hecmodel.change_friction_slopes(us_norm=config.upstream_friction_slope, ds_norm=config.downstream_friction_slope)
+        hecmodel.change_friction_slopes(us_norm=config.friction_slope[0], ds_norm=config.friction_slope[-1])
 
     if config.cal_observed is True:
         hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,

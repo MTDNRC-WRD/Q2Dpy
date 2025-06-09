@@ -6,7 +6,7 @@
 #### conda create -n ras python=3.13
 #### conda activate ras
 #### conda install requests scipy rasterio shapely pathlib gdal geopandas pandas numpy pywin32 nbformat h5py 
-#### pip install gdal geopandas pandas numpy pywin32 nbformat h5py
+#### pip install sambo
 ##### note: gdal requires an additional microsoft package, this is only needed for exporting shapefiles and GeoJSONs
 ##### https://visualstudio.microsoft.com/visual-cpp-build-tools/
 
