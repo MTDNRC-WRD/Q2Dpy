@@ -1,4 +1,4 @@
-import gdal
+# from osgeo import gdal
 import geopandas as gpd
 from pathlib import Path
 import pandas as pd
