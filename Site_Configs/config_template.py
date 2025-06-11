@@ -11,7 +11,7 @@ gen_ratecurv = False
 sim_event = False
 
 batch_process = False
-create_i0simplex = True #only works for Nelder-Mead
+create_i0_simplex = True #only works for Nelder-Mead
 algorythm = 'SCE-UA'  # 'Nelder-Mead' 'SCE-UA'
 objective_function = 'RMSE'  # 'RMSE' 'MAE
 
@@ -57,8 +57,7 @@ batch_filename = output_directory.joinpath('batch_results.csv')
 
 set_friction_slope = False  # overrides friction slopes prior to initial run
 FS_params = ['us_fs', 'ds_fs']  # can use one or both for cal_EG_slope, us_fs must be first if both
-upstream_friction_slope = 0.003
-downstream_friction_slope = 0.0025
+friction_slope = [0.003, 0.0025]
 
 # define mannings values per region
 Man_n_params = ['Channel_us', 'Channel_ds', 'Islands', 'Riparian', 'Grasses']  # eg. 'Grassland', 'Road', 'NoData', 'Channel', 'Riparian'
