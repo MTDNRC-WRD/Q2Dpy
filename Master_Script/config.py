@@ -44,7 +44,7 @@ lchdf_filename = ras_directory.joinpath('Land Classification', 'LandCover.hdf')
 grid_filename = Path(f'{gis_directory}/flow_area_lrg.shp')  # for finding cell only?
 # Cntrln_filename = Path(f'{gis_directory}/centerline.shp')  # depriciated
 terrain_raster = Path(f'{gis_directory}/20cm_lidar.tif')  # just a template for expoerting wse's
-wse_filename = Path(f'{input_directory}/wse_file_688_HP.csv')
+wse_filename = Path(f'{input_directory}/wse_file_688.csv')
 trendline = Path(f'{input_directory}/trendline.csv')
 q_list = input_directory.joinpath('Q_list.csv')
 
