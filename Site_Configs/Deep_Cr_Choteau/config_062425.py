@@ -11,7 +11,7 @@ gen_ratecurv = True
 sim_event = False
 
 batch_process = False
-create_i0_simplex = True #only works for Nelder-Mead
+create_i0_simplex = True  # only works for Nelder-Mead
 algorythm = 'Nelder-Mead'  # 'Nelder-Mead' 'SCE-UA'
 objective_function = 'RMSE'  # 'RMSE' 'MAE
 
@@ -57,8 +57,7 @@ batch_filename = output_directory.joinpath('batch_results_additional.csv')
 
 set_friction_slope = False  # overrides friction slopes prior to initial run
 FS_params = ['us_fs', 'ds_fs']  # can use one or both for cal_EG_slope, us_fs must be first if both
-upstream_friction_slope = 0.003
-downstream_friction_slope = 0.0025
+friction_slope = [0.003, 0.0025]
 
 # define mannings values per region
 Man_n_params = ['Channel']  # eg. 'Grassland', 'Road', 'NoData', 'Channel', 'Riparian'
@@ -73,7 +72,7 @@ bounds = [(0.015, 0.18)]
 i0_guess = [(0.03, 0.035)]
 max_runs = 250
 
-gauge_el_NAVD88m = 1252.197   # site specific
+gauge_el_NAVD88m = 1252.197  # site specific
 
 # Settings for rating curve gen
 use_Q_list = True  # this uses a csv list of discharges from inputs rather than generating its own
@@ -83,12 +82,12 @@ max_cfs = 420  # also used for sim event
 max_q = round(max_cfs / 35.3147248276, 3)
 q_divisions = 60  # number of runs, set to 1 if you want to generate single event based on q
 adjust_n_rating = True  # this adjusts the  n value dependent on the discharge, input a b and trend params (log recommended)
-a = [-0.0246706894]
-b = [0.0694384343]
+a = [-0.010552053]
+b = [0.049839127]
 n_regions = ['Channel']
 function_type = ['log']  # linear, log, exp, power, hyper  (note x is metric)
 max_n = [0.14]
-min_n = [0.01]
+min_n = [0.015]
 
 # Settings for sim event
 hydrograph_ramp = False  # True will generate hydrograph with incrementally increasing q with the last hour held at max, false will keep q constant
@@ -110,3 +109,4 @@ verbose = True
 # TODO:
 # add datetime range start to config, or pull from hecras?
 # option on grab hydrograph from file and will adjust time params autmatically
+
