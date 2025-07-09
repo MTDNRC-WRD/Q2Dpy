@@ -14,35 +14,34 @@ import shapely
 import rasterio as rio
 
 
-def optimize_nelder_mead(initial_simplex=None):
-    if config.cal_EG_slope is True:
-        initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
-    elif config.cal_indirect is True:
-        initial_values = config.Man_n_vals
-        initial_values.append(config.Q_params_vals[0])
-    elif config.independent_structures is True:
-        initial_values = []
-        [initial_values.append(n) for n in config.Man_n_vals]
-        initial_values.append(config.Man_n_vals[0])
-        print(config.Man_n_vals)
-        # initial_values = config.Man_n_vals
-        # initial_values.append(config.Man_n_vals[0])
+# def optimize_nelder_mead(initial_simplex=None):
+#     if config.cal_EG_slope is True:
+#         initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+#     elif config.cal_indirect is True:
+#         initial_values = config.Man_n_vals
+#         initial_values.append(config.Q_params_vals[0])
+#     elif config.independent_structures is True:
+#         initial_values = []
+#         [initial_values.append(n) for n in config.Man_n_vals]
+#         initial_values.append(config.Man_n_vals[0])
+#         print(config.Man_n_vals)
+#         # initial_values = config.Man_n_vals
+#         # initial_values.append(config.Man_n_vals[0])
+#
+#     else:
+#         initial_values = config.Man_n_vals
+#
+#     x0 = np.array(initial_values)
+#     bounds = config.bounds
+#     # bounds = np.array(config.bounds)
+#     # bounds = scipy.optimize.Bounds(config.bounds)
+#
+#     print(x0)
+#     print('')
 
-    else:
-        initial_values = config.Man_n_vals
 
-    x0 = np.array(initial_values)
-    bounds = config.bounds
-    # bounds = np.array(config.bounds)
-    # bounds = scipy.optimize.Bounds(config.bounds)
-
-    print(x0)
-    print('')
-
-
-list = [7, 1, 5, 6, 10]
-for x in range(len(list)):
-    optimize_nelder_mead()
+list = [7]
+print(list[-1])
 
 
 

@@ -4,24 +4,27 @@ from pathlib import Path
 # calibration config file
 hec_version = '66'
 
-cal_observed = True
-cal_indirect = False
+cal_observed = False
+cal_indirect = True
 cal_EG_slope = False
 gen_ratecurv = False
 sim_event = False
 
-batch_process = True
+batch_process = False
+create_i0_simplex = True #only works for Nelder-Mead
+algorythm = 'SCE-UA'  # 'Nelder-Mead' 'SCE-UA'
+objective_function = 'RMSE'  # 'RMSE' 'MAE
 
 structures = True  # will assign channel n to structures in cal_observed (currently assigns channel n to structure)
 independent_structures = True  # calibrates all structures seperatly from channel input to simplex same as Q  (structures must be true)
 EPSG = 'EPSG:6514'  # EPSG:6514 (NAD83 2011m MT state plane), EPSG:5703 (NAVD88 height m) use geiod2018
-find_cell_index = True  # will get cell index from WSP coordinates and update csv
+find_cell_index = False  # will get cell index from WSP coordinates and update csv
 get_inst_q = False  # will grab current reporting discharge for gauge, will grab MaxQ if False
 export_shapefile = False  # for gen_ratecurve & sim_event, will save last inundation shapefile to Directory
 export_geojsons = False  # for gen_ratecurve & sim_event, will save all inundation GeoJSON's to Directory (export shape must be True)
 
 # define directories
-Directory = Path(r'S:\Water_Management\Site Models\41H 08990 Bozeman Cr\HECRAS')
+Directory = Path(r'C:\Users\CND367\Documents\MIHMs\Site Models\43B 05990 Mill Cr nr Emigrant\HECRAS')
 ras_directory = Directory.joinpath('RAS_files')
 gis_directory = Directory.joinpath('GIS')
 geojson_directory = Directory.joinpath('GIS', 'GeoJSONs')
@@ -29,19 +32,20 @@ input_directory = Directory.joinpath('Input')
 output_directory = Directory.joinpath('Output')
 
 # define relevant file paths, calibration parameters, and define channel centerline
-prj_filename = ras_directory.joinpath('bozo_cr.prj')
-ghdf_filename = ras_directory.joinpath('bozo_cr.g01.hdf')
-phdf_filename = ras_directory.joinpath('bozo_cr.p04.hdf')
-geom_filename = ras_directory.joinpath('bozo_cr.g01')
-flow_filename = ras_directory.joinpath('bozo_cr.u04')
-plan_filename = ras_directory.joinpath('bozo_cr.p04')
+prj = 'MillCr_Emigrant'
+prj_filename = ras_directory.joinpath(f'{prj}.prj')
+ghdf_filename = ras_directory.joinpath(f'{prj}.g05.hdf')
+phdf_filename = ras_directory.joinpath(f'{prj}.p02.hdf')
+geom_filename = ras_directory.joinpath(f'{prj}.g05')
+flow_filename = ras_directory.joinpath(f'{prj}.u02')
+plan_filename = ras_directory.joinpath(f'{prj}.p02')
 lchdf_filename = ras_directory.joinpath('Land Classification', 'LandCover.hdf')
 
-grid_filename = gis_directory.joinpath('flow_area.shp')  # for finding cell only?
+grid_filename = Path(f'{gis_directory}/flow_area_lrg.shp')  # for finding cell only
 # Cntrln_filename = Path(f'{gis_directory}/centerline.shp')  # depriciated
-terrain_raster = gis_directory.joinpath('Terrain.tif')  # just a template for expoerting wse's
-wse_filename = input_directory.joinpath('channel_cal.csv')
-trendline = input_directory.joinpath('trendline.csv')
+terrain_raster = Path(f'{gis_directory}/20cm_lidar.tif')  # just a template for expoerting wse's
+wse_filename = Path(f'{input_directory}/wse_file.csv')
+trendline = Path(f'{input_directory}/trendline.csv')
 q_list = input_directory.joinpath('Q_list.csv')
 
 # Output filepaths
@@ -53,21 +57,20 @@ batch_filename = output_directory.joinpath('batch_results.csv')
 
 set_friction_slope = False  # overrides friction slopes prior to initial run
 FS_params = ['us_fs', 'ds_fs']  # can use one or both for cal_EG_slope, us_fs must be first if both
-upstream_friction_slope = 0.003
-downstream_friction_slope = 0.0025
+friction_slope = [0.003, 0.0025]
 
 # define mannings values per region
-Man_n_params = ['Channel']  # eg. 'Grassland', 'Road', 'NoData', 'Channel', 'Riparian'
-Man_n_vals = [0.035]
+Man_n_params = ['Channel_us', 'Channel_ds', 'Islands', 'Riparian', 'Grasses']  # eg. 'Grassland', 'Road', 'NoData', 'Channel', 'Riparian'
+Man_n_vals = [0.03, 0.03, 0.11, 0.12, 0.03]
 
 Q_params = ['UpstreamBC']  # discharge is last in bounds/ initial guess
-Q_params_cfs = 50.0
+Q_params_cfs = 2700.0
 Q_params_vals = [round(Q_params_cfs * 0.02832, 3)]
 
 # (us_fs, ds_fs, landcover_regions, structures, discharge)
-bounds = [(0.01, 0.056), (0.06, 0.16), (0.06, 0.16), (0.01, 0.06), (22.5, 100.5)]
-i0_guess = [(0.03, 0.04), (0.10, 0.13), (0.11, 0.125), (0.025, 0.04), (70.0, 80.0)]
-max_runs = 200
+bounds = [(0.01, 0.06), (0.01, 0.06), (0.06, 0.16), (0.06, 0.16), (0.01, 0.06), (22.5, 100.5)]
+i0_guess = [(0.03, 0.035), (0.032, 0.037), (0.10, 0.13), (0.11, 0.125), (0.025, 0.04), (70.0, 80.0)]
+max_runs = 250
 
 gauge_el_NAVD88m = 1473.413  # site specific
 

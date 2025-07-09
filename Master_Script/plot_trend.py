@@ -78,7 +78,7 @@ class TrendLine:
         y = self.y
 
         def func(x, a, b):
-            return a ** x + b
+            return a * x ** b
 
         popt, pcov = curve_fit(func, x, y)
         a, b = popt

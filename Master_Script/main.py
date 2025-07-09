@@ -1,6 +1,6 @@
 import os
 import time
-
+import sambo
 import scipy.optimize
 import pandas as pd
 import geopandas as gpd
@@ -11,7 +11,7 @@ from model import HecRas
 import config
 import aquarius
 import shape_export
-from objectivefun import RMSE
+from objectivefun import obj_func
 from reporting import hecras_calibration_report, hecras_indirectQ_report
 import n_adjuster
 
@@ -114,7 +114,7 @@ def calc_obj_function(input_vals):
     if config.batch_process is True:
         ras_wse_pnts = ras_wse[row['Cell_Index'].astype(int).tolist()]
         row['Modeled_WSE'] = ras_wse_pnts
-        rmse = RMSE(row['Modeled_WSE'], row['Elev_m'])
+        rmse = obj_func(row['Modeled_WSE'], row['Elev_m'])
         print(f"RMSE: {rmse}")
         print("")
 
@@ -148,7 +148,7 @@ def calc_obj_function(input_vals):
         # append to observation data frame
         Obs_df['Modeled_WSE'] = ras_wse_pnts
         # calculate objective function
-        rmse = RMSE(Obs_df['Modeled_WSE'], Obs_df['Elev_m'])
+        rmse = obj_func(Obs_df['Modeled_WSE'], Obs_df['Elev_m'])
 
     if config.verbose is True:
         # print(f"Modeled WSE's: {round(Obs_df['Modeled_WSE'][0], 4)}")
@@ -200,11 +200,13 @@ def calc_obj_function(input_vals):
     return rmse
 
 
-def optimize_nelder_mead(initial_simplex=None):
+def optimize_model(initial_simplex=None):
+    # needs to be re-written? take from initial guess
+
     if config.cal_observed is True:
         initial_values = []
         if config.cal_EG_slope is True:
-            initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+            initial_values = config.friction_slope
         elif config.independent_structures is True:
             initial_values = []
             [initial_values.append(n) for n in config.Man_n_vals]
@@ -214,7 +216,7 @@ def optimize_nelder_mead(initial_simplex=None):
     elif config.cal_indirect is True:
         initial_values = []
         if config.cal_EG_slope is True:
-            initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+            initial_values = config.friction_slope
             [initial_values.append(n) for n in config.Man_n_vals]
             initial_values.append(config.Q_params_vals[0])
         elif config.independent_structures is True:
@@ -225,31 +227,45 @@ def optimize_nelder_mead(initial_simplex=None):
         else:
             [initial_values.append(n) for n in config.Man_n_vals]
             initial_values.append(config.Q_params_vals[0])
-
-
     elif config.cal_EG_slope is True:
-        initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
+        initial_values = config.friction_slope
     else:
         print('No defined computational method')
 
     x0 = np.array(initial_values)
+    print(f"Initial Values: {initial_values}")
     bounds = config.bounds
-    # bounds = np.array(config.bounds)
-    # bounds = scipy.optimize.Bounds(config.bounds)
+    print(f"Bounds: {bounds}")
 
-    if initial_simplex is None:
-        result = scipy.optimize.minimize(calc_obj_function, x0, method='Nelder-Mead', bounds=bounds,
-                                         options={'xatol': 1e-4,
-                                                  'maxiter': config.max_runs,
-                                                  'disp': True})
+    if config.algorythm.lower() == 'nelder-mead':
+        if initial_simplex is None:
+            result = scipy.optimize.minimize(calc_obj_function, x0, method='Nelder-Mead', bounds=bounds,
+                                             options={'xatol': 1e-4,
+                                                      'maxiter': config.max_runs,
+                                                      'disp': True})
+        else:
+            result = scipy.optimize.minimize(calc_obj_function, x0, method='Nelder-Mead', bounds=bounds,
+                                             options={'xatol': 1e-4,
+                                                      'maxiter': config.max_runs,
+                                                      'initial_simplex': i0_simp,
+                                                      'disp': True})
+        print(f"Nelder-Mead result: {result}")
+
+    elif config.algorythm.lower() == 'sce-ua':
+        if initial_simplex is None:
+            result = sambo.minimize(calc_obj_function, initial_values, method='sceua', bounds=bounds,
+                                    tol=1e-4, max_iter=config.max_runs, disp=True,
+                                    kwargs={'n_complexes': 3,
+                                            'complex_size': 2})
+        else:
+            result = sambo.minimize(calc_obj_function, initial_values, method='sceua', bounds=bounds,
+                                    tol=1e-4, max_iter=config.max_runs, initial_simplex=i0_simp, disp=True,
+                                    kwargs={'n_complexes': 3,
+                                            'complex_size': 2})
+        print(f"SCE-UA result: {result}")
 
     else:
-        result = scipy.optimize.minimize(calc_obj_function, x0, method='Nelder-Mead', bounds=bounds,
-                                         options={'xatol': 1e-4,
-                                                  'maxiter': config.max_runs,
-                                                  'initial_simplex': initial_simplex,
-                                                  'disp': True})
-    print(f"Nelder-Mead result: {result}")
+        print("Invalid Optimization Algorithm")
 
 
 def generate_ratingcurve(min_q, max_q, max_runs):
@@ -508,7 +524,7 @@ if __name__ == "__main__":
     if config.set_friction_slope is True:
         hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,
                           config.plan_filename, config.lchdf_filename)
-        hecmodel.change_friction_slopes(us_norm=config.upstream_friction_slope, ds_norm=config.downstream_friction_slope)
+        hecmodel.change_friction_slopes(us_norm=config.friction_slope[0], ds_norm=config.friction_slope[-1])
 
     if config.cal_observed is True:
         hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,
@@ -520,15 +536,17 @@ if __name__ == "__main__":
     # run nelder-mead algorithm
     if config.cal_indirect or config.cal_observed or config.cal_EG_slope is True:
         # initiate simplex
-        i0_simp = create_i0_simplex(config.i0_guess)
-        print(f"initial simplex: {i0_simp}")
+        i0_simp = None
+        if config.create_i0_simplex is True:
+            i0_simp = create_i0_simplex(config.i0_guess)
+            print(f"initial simplex: {i0_simp}")
 
         if config.batch_process is False:
-            optimize_nelder_mead(i0_simp)
+            optimize_model(i0_simp)
         else:
             for index, row in Obs_df.iterrows():
                 hecmodel.change_unsteady_flow([round(row['Q(cfs)'] / 35.315, 3)])
-                optimize_nelder_mead(i0_simp)
+                optimize_model(i0_simp)
                 if not config.batch_filename.is_file():
                     it_df = pd.read_csv(config.iterations_filename)
                     ref_df = pd.DataFrame(columns=it_df.columns)

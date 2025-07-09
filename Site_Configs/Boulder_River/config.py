@@ -4,24 +4,27 @@ from pathlib import Path
 # calibration config file
 hec_version = '66'
 
-cal_observed = True
-cal_indirect = False
+cal_observed = False
+cal_indirect = True
 cal_EG_slope = False
 gen_ratecurv = False
 sim_event = False
 
-batch_process = True
+batch_process = False
+create_i0_simplex = True #only works for Nelder-Mead
+algorythm = 'Nelder-Mead'  # 'Nelder-Mead' 'SCE-UA'
+objective_function = 'RMSE'  # 'RMSE' 'MAE
 
 structures = False  # will assign channel n to structures in cal_observed (currently assigns channel n to structure)
 independent_structures = False  # calibrates all structures seperatly from channel input to simplex same as Q  (structures must be true)
 EPSG = 'EPSG:6514'  # EPSG:6514 (NAD83 2011m MT state plane), EPSG:5703 (NAVD88 height m) use geiod2018
-find_cell_index = False  # will get cell index from WSP coordinates and update csv
+find_cell_index = True  # will get cell index from WSP coordinates and update csv
 get_inst_q = False  # will grab current reporting discharge for gauge, will grab MaxQ if False
 export_shapefile = False  # for gen_ratecurve & sim_event, will save last inundation shapefile to Directory
 export_geojsons = False  # for gen_ratecurve & sim_event, will save all inundation GeoJSON's to Directory (export shape must be True)
 
 # define directories
-Directory = Path(r'C:\Users\CND641\Documents\41E 10000 Boulder River nr Cardwell\HECRAS')
+Directory = Path(r'C:\Users\CND367\Documents\MIHMs\Site Models\41E 10000 Boulder River nr Cardwell\HECRAS')
 ras_directory = Directory.joinpath('RAS_files')
 gis_directory = Directory.joinpath('GIS')
 geojson_directory = Directory.joinpath('GIS', 'GeoJSONs')
@@ -35,12 +38,12 @@ phdf_filename = ras_directory.joinpath('BoulderRiver.p02.hdf')
 geom_filename = ras_directory.joinpath('BoulderRiver.g03')
 flow_filename = ras_directory.joinpath('BoulderRiver.u03')
 plan_filename = ras_directory.joinpath('BoulderRiver.p02')
-lchdf_filename = ras_directory.joinpath('Land Classification', 'LandCover.hdf')
+lchdf_filename = ras_directory.joinpath('Land Classification', 'LandCover_3channel_reg.hdf')
 
 grid_filename = gis_directory.joinpath('flow_area.shp')  # for finding cell only?
 # Cntrln_filename = Path(f'{gis_directory}/centerline.shp')  # depriciated
 terrain_raster = gis_directory.joinpath('Terrain (2).Clone.tif')  # just a template for expoerting wse's
-wse_filename = input_directory.joinpath('batch_channel_cal.csv')
+wse_filename = input_directory.joinpath('wse_file_all.csv')
 trendline = input_directory.joinpath('trendline.csv')
 q_list = input_directory.joinpath('Q_list.csv')
 
@@ -61,11 +64,11 @@ Man_n_params = ['Channel1', 'Channel2', 'Channel3']  # eg. 'Grassland', 'Road', 
 Man_n_vals = [0.040, 0.035, 0.030]
 
 Q_params = ['Upstream BC']  # discharge is last in bounds/ initial guess
-Q_params_cfs = 50.0
+Q_params_cfs = 266.5
 Q_params_vals = [round(Q_params_cfs * 0.02832, 3)]
 
-bounds = [(0.02, 0.08), (0.02, 0.08), (0.02, 0.08)]
-i0_guess = [(0.040, 0.055), (0.035, 0.050), (0.030, 0.050)]
+bounds = [(0.02, 0.08), (0.02, 0.08), (0.02, 0.08), (4, 12)]
+i0_guess = [(0.025, 0.06), (0.025, 0.06), (0.025, 0.06), (4, 12)]
 max_runs = 200
 
 gauge_el_NAVD88m = 1306.229  # site specific

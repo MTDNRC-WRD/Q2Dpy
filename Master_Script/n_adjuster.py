@@ -1,4 +1,3 @@
-import config
 import numpy as np
 
 
@@ -15,7 +14,7 @@ def exp(x, a, b):
 
 
 def power(x, a, b):
-    return a ** x + b
+    return a * x ** b
 
 
 def hyper(x, a, b):
