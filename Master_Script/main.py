@@ -1,19 +1,20 @@
 import os
+import random
 import time
-import sambo
-import scipy.optimize
-import pandas as pd
+
 import geopandas as gpd
 import numpy as np
-import shapely
-import random
-from model import HecRas
-import config
+import pandas as pd
+import sambo
+import scipy.optimize
+
 import aquarius
+import config
+import n_adjuster
 import shape_export
+from model import HecRas
 from objectivefun import obj_func
 from reporting import hecras_calibration_report, hecras_indirectQ_report
-import n_adjuster
 
 
 def calc_obj_function(input_vals):
