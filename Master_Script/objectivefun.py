@@ -1,9 +1,12 @@
+"""calculates objective function from modeled and measured wse's"""
+
 import numpy as np
+
 import config
+
 
 def obj_func(modeled, observed):
     """
-
     Parameters
     ----------
     modeled : numpy 1d array of modeled WSE at reference points.
@@ -32,6 +35,3 @@ def obj_func(modeled, observed):
 
     else:
         print("No objective Function Defined!")
-
-
-

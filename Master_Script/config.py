@@ -1,3 +1,5 @@
+"""Config file for Q2Dpy, choose wisely"""
+
 from pathlib import Path
 
 
@@ -10,16 +12,16 @@ cal_EG_slope = False
 gen_ratecurv = False
 sim_event = False
 
-batch_process = False
-create_i0_simplex = True #only works for Nelder-Mead
+batch_process = False  # will calibrate list of given discharges
+create_i0_simplex = True # only works with Nelder-Mead
 algorythm = 'Nelder-Mead'  # 'Nelder-Mead' 'SCE-UA'
-objective_function = 'RMSE'  # 'RMSE' 'MAE
+objective_function = 'RMSE'  # 'RMSE' 'MAE'
 
-structures = False  # will assign channel n to structures in cal_observed (currently assigns channel n to structure)
-independent_structures = False  # calibrates all structures seperatly from channel input to simplex same as Q  (structures must be true)
+structures = False  # will assign channel n to structures in cal_observed
+independent_structures = False  # calibrates all structures separately from channel  (structures must be true)
 EPSG = 'EPSG:6514'  # EPSG:6514 (NAD83 2011m MT state plane), EPSG:5703 (NAVD88 height m) use geiod2018
 find_cell_index = True  # will get cell index from WSP coordinates and update csv
-get_inst_q = False  # will grab current reporting discharge for gauge, will grab MaxQ if False
+get_inst_q = False  # will grab current reporting discharge for specified gauge
 export_shapefile = False  # for gen_ratecurve & sim_event, will save last inundation shapefile to Directory
 export_geojsons = False  # for gen_ratecurve & sim_event, will save all inundation GeoJSON's to Directory (export shape must be True)
 
@@ -41,12 +43,11 @@ flow_filename = ras_directory.joinpath(f'{prj}.u02')
 plan_filename = ras_directory.joinpath(f'{prj}.p02')
 lchdf_filename = ras_directory.joinpath('Land Classification', 'LandCover.hdf')
 
-grid_filename = Path(f'{gis_directory}/flow_area_lrg.shp')  # for finding cell only?
-# Cntrln_filename = Path(f'{gis_directory}/centerline.shp')  # depriciated
-terrain_raster = Path(f'{gis_directory}/20cm_lidar.tif')  # just a template for expoerting wse's
-wse_filename = Path(f'{input_directory}/wse_file_688.csv')
-trendline = Path(f'{input_directory}/trendline.csv')
-q_list = input_directory.joinpath('Q_list.csv')
+grid_filename = Path(f'{gis_directory}/flow_area_lrg.shp')  # for finding cell only
+terrain_raster = Path(f'{gis_directory}/20cm_lidar.tif')  # just a template for exporting wse's
+wse_filename = Path(f'{input_directory}/wse_file_688.csv')  # water surface elevations for model calibration
+trendline = Path(f'{input_directory}/trendline.csv') # Q vs channel n values for trend plotting
+q_list = input_directory.joinpath('Q_list.csv')  # List of discharges for batch process
 
 # Output filepaths
 simplex_filename = Path(f'{output_directory}/simplex_dataframe.csv')
@@ -67,13 +68,14 @@ Q_params = ['UpstreamBC']  # discharge is last in bounds/ initial guess
 Q_params_cfs = 688  # 769.7
 Q_params_vals = [round(Q_params_cfs * 0.02832, 3)]
 
+# Order of inputs (us_fs, ds_fs, Man_n_params, structures, discharge)
 bounds = [(0.03, 0.08), (0.03, 0.08), (12, 25)]
 i0_guess = [(0.05, 0.06), (0.052, 0.062), (15.5, 21.2)]
 max_runs = 250
 
 gauge_el_NAVD88m = 1473.413  # site specific
 
-# rating curve gen info
+# Use below settings for gen_ratecurv = True
 use_Q_list = True  # this uses a csv list of discharges from inputs rather than generating its own
 min_cfs = 0
 min_q = round(min_cfs * 0.02832, 3)
@@ -84,10 +86,11 @@ adjust_n_rating = True  # this adjusts the  n value dependent on the discharge, 
 a = [-0.0198579780]
 b = [0.1178243443]
 n_regions = ['Channel']
-function_type = ['log']  # linear, log, exp, power, hyper  (note x is metric)
+function_type = ['log']  # linear, log, exp, power, hyper  (note: x is metric)
 max_n = [0.14]
 min_n = [0.03]
 
+# General settings
 hydrograph_ramp = False  # True will generate hydrograph with incrementally increasing q with the last hour held at max, false will keep q constant
 change_sim_time = False  # Changes sim time based on 15min input increments
 sim_time_hr = 3  # min 1 hr
@@ -107,4 +110,3 @@ verbose = True
 # TODO:
 # add datetime range start to config, or pull from hecras?
 # option on grab hydrograph from file and will adjust time params autmatically
-

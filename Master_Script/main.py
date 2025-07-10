@@ -1,22 +1,26 @@
+"""Launches Q2Dpy, and contains high order functions"""
+
 import os
+import random
 import time
-import sambo
-import scipy.optimize
-import pandas as pd
+
 import geopandas as gpd
 import numpy as np
-import shapely
-import random
-from model import HecRas
-import config
+import pandas as pd
+import sambo
+import scipy.optimize
+
 import aquarius
+import config
+import n_adjuster
 import shape_export
+from model import HecRas
 from objectivefun import obj_func
 from reporting import hecras_calibration_report, hecras_indirectQ_report
-import n_adjuster
 
 
 def calc_obj_function(input_vals):
+    """called by optimization algorythm. Launches RAS, interprets results, outputs objective function """
     # round inputs to 10^-6
     input_vals = [round(x, 6) for x in input_vals]
     # Initialize an existing HEC-RAS model
@@ -24,10 +28,6 @@ def calc_obj_function(input_vals):
                       config.plan_filename, config.lchdf_filename)
     # Convert Manning's n calibration parameters to binary encoded
     man_n_params_bn = hecmodel.string_to_binary(config.Man_n_params)
-    # Create value array for unsteady flow timeseries????
-    # vals = np.empty(len(dr))
-    # vals.fill(input_vals[-1])
-    # rvals = np.round(vals, decimals=2)
 
     if config.cal_observed is True:
         if config.cal_EG_slope is True:
@@ -133,8 +133,10 @@ def calc_obj_function(input_vals):
         else:
             it_df = pd.read_csv(config.iterations_filename)
             last_iteration = it_df['iteration'].iloc[-1]
-            appd_lst = ParamNames + ['{0}'.format(config.Q_params[0]), 'iteration', 'Obj_Func_Value', 'Q(cfs)', 'Elev_m','Modeled_WSE']
-            appd_vals = ParamVals.tolist() + [Qval[-1, 1], last_iteration + 1, rmse, row['Q(cfs)'], row['Elev_m'], row['Modeled_WSE']]
+            appd_lst = ParamNames + ['{0}'.format(config.Q_params[0]), 'iteration', 'Obj_Func_Value', 'Q(cfs)',
+                                     'Elev_m', 'Modeled_WSE']
+            appd_vals = ParamVals.tolist() + [Qval[-1, 1], last_iteration + 1, rmse, row['Q(cfs)'], row['Elev_m'],
+                                              row['Modeled_WSE']]
             appd_dict = dict(zip(appd_lst, appd_vals))
             appd_df = pd.DataFrame(appd_dict, index=[0])
             nw_it_df = pd.concat([it_df, appd_df], ignore_index=True)
@@ -201,7 +203,7 @@ def calc_obj_function(input_vals):
 
 
 def optimize_model(initial_simplex=None):
-    # needs to be re-written? take from initial guess
+    """Launches optimization algorithm to calibrate model"""
 
     if config.cal_observed is True:
         initial_values = []
@@ -268,11 +270,10 @@ def optimize_model(initial_simplex=None):
         print("Invalid Optimization Algorithm")
 
 
-def generate_ratingcurve(min_q, max_q, max_runs):
-    current_run = 1
-    q_increment = (max_q - min_q) / max_runs
-    while max_runs >= current_run:
-        q_val = (current_run * q_increment) + min_q
+def generate_ratingcurve(min_q=None, max_q=None, max_runs=None):
+    """run's model given range of discharges, Outputs csv file of WSE & Q at the specified call location"""
+
+    def run_ras_and_export(q_val):
         hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,
                           config.plan_filename, config.lchdf_filename)
         hecmodel.change_unsteady_flow(q_val)
@@ -344,10 +345,25 @@ def generate_ratingcurve(min_q, max_q, max_runs):
                 new_row.update(appnd_dict)
             rc_df.loc[len(rc_df)] = new_row
             rc_df.to_csv(config.rating_curve_filename, index=False)
-        current_run += 1
+
+    if min_q:
+        current_run = 1
+        q_increment = (max_q - min_q) / max_runs
+        while max_runs >= current_run:
+            q = (current_run * q_increment) + min_q
+            run_ras_and_export(q)
+            current_run += 1
+    else:
+        qlist_df = pd.read_csv(config.q_list)
+        q_list = qlist_df['Q(cfs)'].to_list()
+        q_list = [round(q / 35.315, 3) for q in q_list]
+        for q in q_list:
+            run_ras_and_export(q)
 
 
+# delete function after test
 def generate_rating_from_list():
+    """Run's model given list or range of discharges, Outputs csv file of WSE & Q at the specified call location"""
     qlist_df = pd.read_csv(config.q_list)
     q_list = qlist_df['Q(cfs)'].to_list()
     q_list = [round(q / 35.315, 3) for q in q_list]
@@ -382,7 +398,6 @@ def generate_rating_from_list():
         # get last time step of simulation
         ras_wse = phdf[-1]
         # get water surface elevation data at reference points for model run
-        # ras_wse_pnts = float(ras_wse[Obs_df['Cell_Index'].astype(int)])  # list?
         ras_wse_pnts = ras_wse[Obs_df['Cell_Index'].astype(int).tolist()]
         ras_wse_pnts = ras_wse_pnts[0]
         print(f"WSE: {ras_wse_pnts}m")
@@ -390,7 +405,7 @@ def generate_rating_from_list():
             shape_export.export_shapefile()
             if config.export_geojsons is True:
                 stage = ras_wse_pnts - config.gauge_el_NAVD88m
-                stage_ft = stage/0.3048
+                stage_ft = stage / 0.3048
                 shape_export.saveas_geojson(stage_ft)
         # archives wse profiles for each model run with additional cell information
         # if it doesn't exist, initialize it by creating the 1st entry
@@ -404,8 +419,8 @@ def generate_rating_from_list():
                 rc_df.loc[len(rc_df)] = new_row
                 rc_df.to_csv(config.rating_curve_filename, index=False)
             else:
-                rc_df = pd.DataFrame(columns=['Elev_orif', 'WSE(m)', 'stage(m)', 'Q(m^3/s)', 'stage(ft)', 'Q(cfs)']+
-                                     config.n_regions)
+                rc_df = pd.DataFrame(columns=['Elev_orif', 'WSE(m)', 'stage(m)', 'Q(m^3/s)', 'stage(ft)', 'Q(cfs)'] +
+                                             config.n_regions)
                 new_row = {'Elev_orif': config.gauge_el_NAVD88m, 'WSE(m)': round(ras_wse_pnts, 3),
                            'stage(m)': round((ras_wse_pnts - config.gauge_el_NAVD88m), 3), 'Q(m^3/s)': round(q, 3),
                            'stage(ft)': round((ras_wse_pnts - config.gauge_el_NAVD88m) * 3.2808, 3),
@@ -428,6 +443,7 @@ def generate_rating_from_list():
 
 
 def sim_event(inst_q):
+    """Runs HecRas giving set of initial parameters"""
     if config.get_inst_q is True:
         q_val = aquarius.get_site_Q()
         if q_val == 0:
@@ -455,6 +471,7 @@ def sim_event(inst_q):
 
 
 def create_i0_simplex(i0_guess):
+    """Creates initial Nelder-Mead Simplex from best guess given in config"""
     array_list = []
     temp_list = []
     for tup in range(0, len(i0_guess)):
@@ -482,6 +499,7 @@ def create_i0_simplex(i0_guess):
 
 
 def get_cell_index():
+    """Grabs the cell index from the exported model grid shapefile using given x-y coordinates"""
     fa_gdf = gpd.read_file(config.grid_filename)
     # get projection info of cell grid
     crs = fa_gdf.crs
@@ -510,10 +528,10 @@ if __name__ == "__main__":
     Obs_df = pd.read_csv(config.wse_filename)
 
     if config.batch_process is True:
-        #TODO:
-            # only set up for cal obserbed initially
-            # create batch output file of model iteration using last value, add wse profiles to it
-            # could create an output for each code field in the input list
+        # TODO:
+        # only set up for cal obserbed initially
+        # create batch output file of model iteration using last value, add wse profiles to it
+        # could create an output for each code field in the input list
         pass
 
     if config.set_datetime is True:
@@ -564,7 +582,7 @@ if __name__ == "__main__":
         if config.use_Q_list is False:
             generate_ratingcurve(config.min_q, config.max_q, config.q_divisions)
         else:
-            generate_rating_from_list()
+            generate_ratingcurve()
     elif config.sim_event is True:
         sim_event(config.max_q)
 

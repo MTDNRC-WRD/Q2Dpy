@@ -1,23 +1,26 @@
-import nbformat as nbf
+"""Creates .ipynb file of results for visualization in jupiter notebooks"""
+
+from datetime import datetime
+from pathlib import Path
+
 # from nbconvert import HTMLExporter
 import h5py
-from pathlib import Path
-from datetime import datetime
+import nbformat as nbf
+
 import config
 
 
-
-
 def hecras_calibration_report(output_dir, filename):
-
     phdf_filename = Path(config.phdf_filename)
 
     mod_results = h5py.File(phdf_filename, 'r')
     ras_info = mod_results['Results/Summary/Compute Processes']
     plan_params = mod_results['Plan Data/Plan Parameters']
     plan_info = mod_results['Plan Data/Plan Information']
-    up_bc = mod_results[f'Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Boundary Conditions/{config.us_bc}']
-    dwn_bc = mod_results[f'Event Conditions/Unsteady/Boundary Conditions/Normal Depths/2D: {config.perimeter} BCLine: {config.ds_bc}']
+    up_bc = mod_results[
+        f'Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Boundary Conditions/{config.us_bc}']
+    dwn_bc = mod_results[
+        f'Event Conditions/Unsteady/Boundary Conditions/Normal Depths/2D: {config.perimeter} BCLine: {config.ds_bc}']
 
     ras_2d_param_lst = ['2D Boundary Condition Ramp Up Fraction',
                         '2D Boundary Condition Volume Check',
@@ -72,7 +75,8 @@ def hecras_calibration_report(output_dir, filename):
     ### Model Location: {1}
     ### Report Created: {2}
     
-    ### Calibration Q: {3} {4}""".format(ras_version, ras_location, datetime.now().strftime('%Y-%m-%d'), up_bc_inflow[-1], flow_units)
+    ### Calibration Q: {3} {4}""".format(ras_version, ras_location, datetime.now().strftime('%Y-%m-%d'),
+                                         up_bc_inflow[-1], flow_units)
 
     btxt_1 = """\
     #### HEC-RAS Plan Info
@@ -83,7 +87,8 @@ def hecras_calibration_report(output_dir, filename):
     * Simulation Start Time: {4}
     * Simulation End Time: {5}
     * Simulation Time Step: {6}
-    * Output Time Step: {7}""".format(project, plan_name, geometry_name, flow_name, start_time, end_time, comp_time_step, output_time_step)
+    * Output Time Step: {7}""".format(project, plan_name, geometry_name, flow_name, start_time, end_time,
+                                      comp_time_step, output_time_step)
 
     btxt_2 = """\
     #### 2D Model Boundary Conditions:
@@ -492,6 +497,6 @@ def hecras_indirectQ_report(output_dir, filename):
     with open(nb_fname, 'w') as f:
         nbf.write(nb, f)
 
-#if __name__ == '__main__':
+# if __name__ == '__main__':
 #    output_dir = Path(r'D:\HEC-RAS Projects\WF_Rock_Cr\20220927_Calibration')
 #    hecras_report(output_dir)
