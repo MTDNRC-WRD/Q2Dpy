@@ -13,7 +13,6 @@ import geopandas as gpd
 import shapely
 import rasterio as rio
 
-
 # def optimize_nelder_mead(initial_simplex=None):
 #     if config.cal_EG_slope is True:
 #         initial_values = [config.upstream_friction_slope, config.downstream_friction_slope]
@@ -39,13 +38,8 @@ import rasterio as rio
 #     print(x0)
 #     print('')
 
-
 list = [7]
 print(list[-1])
-
-
-
-
 
 # hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,
 #                   config.plan_filename, config.lchdf_filename)
@@ -160,9 +154,6 @@ print(list[-1])
 # print(q_list)
 # print(stage_list)
 
-
-
-
 # # this outputs wse of all cells for last iteration
 
 # hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename,
@@ -182,12 +173,12 @@ print(list[-1])
 # max_runs = 75
 #
 #
-# i0_simp = np.array([[0.09, 0.09, 0.15, 0.15, 42.5],
-#                     [0.09, 0.09, 0.15, 0.15, 70],
-#                     [0.15, 0.15, 0.09, 0.09, 42.5],
-#                     [0.15, 0.15, 0.09, 0.09, 70],
-#                     [0.16, 0.16, 0.16, 0.16, 42.5],
-#                     [0.09, 0.09, 0.09, 0.09, 70]])
+i0_simp = np.array([[0.09, 0.09, 0.15, 0.15,
+                     42.5], [0.09, 0.09, 0.15, 0.15, 70],
+                    [0.15, 0.15, 0.09, 0.09,
+                     42.5], [0.15, 0.15, 0.09, 0.09, 70],
+                    [0.16, 0.16, 0.16, 0.16, 42.5],
+                    [0.09, 0.09, 0.09, 0.09, 70]])
 #
 # array_list = []
 # temp_list = []
@@ -214,7 +205,6 @@ print(list[-1])
 # i0_simp = np.array(array_list)
 # print(i0_simp)
 
-
 # # Obs_df = pd.read_csv(config.WSP_filename)
 # hecmodel = HecRas(config.prj_filename, config.ghdf_filename, config.phdf_filename, config.flow_filename, config.plan_filename)
 # phdf = hecmodel.load_current_plan_results(config.phdf_filename)
@@ -227,7 +217,6 @@ print(list[-1])
 # # Obs_df['Modeled_WSE'] = ras_wse_pnts
 #
 
-
 # # read HDF5
 
 # with h5py.File(config_indirect.phdf_filename, 'r') as rslt:
@@ -237,8 +226,8 @@ print(list[-1])
 #     print(rslt['Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Boundary Conditions/'].keys())
 
 # 'Boundary Conditions/Upstream Inflow'
-    # WSE = np.array(rslt["Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/"
-    #                     "2D Flow Areas/2D Flow Area/Water Surface"])
+# WSE = np.array(rslt["Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/"
+#                     "2D Flow Areas/2D Flow Area/Water Surface"])
 
 # 'Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/Boundary Conditions/Upstream Inflow'
 # q = 80.84
@@ -294,7 +283,6 @@ print(list[-1])
 # with open(config_indirect.flow_filename, 'w', encoding='utf-8') as flow_plan:
 #     flow_plan.writelines(lines)
 
-
 # with h5py.File(config_indirect.phdf_filename, 'r') as phf:
 #     sg_flw_tab = phf['Results/Unsteady/Output/Output Blocks/Base Output/Unsteady Time Series/'
 #                      'Boundary Conditions/BCUpstream']
@@ -346,13 +334,6 @@ print(list[-1])
 # with open(g_file, 'w', encoding='utf-8') as geom_file:
 #     geom_file.writelines(lines)
 # print("geom_file written")
-
-
-
-
-
-
-
 
 #
 # with h5py.File(config.phdf_filename, 'r') as rslt:
