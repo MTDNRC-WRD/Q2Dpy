@@ -1,26 +1,22 @@
-## Extrememly Limited Capability at this point
-#       - Can change only a "Flow Hydrograph" parameter in pre-formated .u0 file and run dates in .p0 file
-#       - Does not differentiate Upstream and Downstream Boundary Condition.
-#       - LOTS to-do: Make each boundary condition selectable, make all parameters replaceable, etc.
+"""Module responsible for changing RAS plan and flow save files"""
+
+import math
+import re
 
 import numpy as np
-import pandas as pd
-import re
+
 import config
-import math
-
-
 
 
 class FlowFileParser:
+    """Makes changes to flow file, e.g. teton_springhill.u01"""
 
     def __init__(self, flowfl_pth):
         self.flowfile = flowfl_pth
         self._lines = None
-        # self._param_dict = self._create_dict()
-
 
     def _create_dict(self):
+        """creates dictionary of flow at timesteps?"""
         out_dict = {}
 
         with open(self.flowfile) as f:
@@ -29,27 +25,20 @@ class FlowFileParser:
             # print(lines)
             hydrograph = []
             for l in lines:
-                if re.match(r'\s', l) is not None:
+                if re.match(r'\s', l):
                     hydgrph = [hydrograph.append(char.strip()) for char in l.split()]
                 else:
                     stdata = [char.strip() for char in l.split('=')]
                     # print(stdata)
-
                 if len(stdata) > 2:
                     out_dict['='.join(stdata[:-1])] = stdata[-1]
                 else:
                     out_dict[stdata[0]] = stdata[-1]
-
             out_dict['Flow Hydrograph'] = [len(hydrograph), np.array(hydrograph, dtype=float)]
-
         return out_dict
 
     def update_unsteady_flow(self, hydrograph):
-        """
-
-        :param hydrograph: pandas time-series (Series with datetimeindex)
-        :return: None, updates dictionary and file lines
-        """
+        """Depreciated function for updating flow"""
 
         time_interval_dict = {'H': '1HOUR'}
         interv = time_interval_dict[hydrograph.index.freqstr]
@@ -94,26 +83,8 @@ class FlowFileParser:
             f.write(updt_txt)
             f.truncate()
 
-    # def get_unsteady_flow_info(self, planfl_pth):
-    #     time_interval_dict = {'H': '1HOUR'}
-    #     pln = PlanFileParser(planfl_pth)
-    #     datestr = [item.strip() for item in pln._param_dict['Simulation Date'].split(',')]
-    #     startstr = ' '.join(dates[:2])
-    #     start = pd.Timestamp.strptime(start, "%d%b%Y %H%M")
-    #     values = self._param_dict['Flow Hydrograph']
-    #     for key, item in time_interval_dict.items():
-    #         if item == '1HOUR':
-    #             interval = key
-    #         else:
-    #             pass
-    #     dates = pd.date_range(start, freq=interval, periods=values[0])
-    #     FS = pd.Series(values[1], index=pd.DatetimeIndex(dates))
-    #
-    #     return FS
-
-
-    # This has been updated, will reformat u_files based on previous q result
     def format_hydrograph_input(self, new_q_val):
+        """function that updates discharge in flow file"""
         if (isinstance(new_q_val, list)):
             q_val = round(new_q_val[0], 3)
         else:
@@ -183,6 +154,7 @@ class FlowFileParser:
         print("Hydrograph successfully changed")
 
     def read_us_EGslope(self):
+        """returns energy gradient at upstream boundary condition"""
         with open(config.flow_filename, 'r', encoding='utf-8') as flow_plan:
             lines = flow_plan.readlines()
             for num, line in enumerate(lines, 0):
@@ -192,6 +164,7 @@ class FlowFileParser:
                     return slope
 
     def update_us_EGslope(self, us_slope):
+        """updates energy gradient at upstream boundary condition"""
         slope_val = round(us_slope, 5)
         with open(config.flow_filename, 'r', encoding='utf-8') as flow_plan:
             lines = flow_plan.readlines()
@@ -206,6 +179,7 @@ class FlowFileParser:
         print(f"US Friction Slope changed to {slope_val}")
 
     def read_ds_EGslope(self):
+        """updates energy gradient at downstream boundary condition"""
         with open(config.flow_filename, 'r', encoding='utf-8') as flow_plan:
             lines = flow_plan.readlines()
             for num, line in enumerate(lines, 0):
@@ -216,6 +190,7 @@ class FlowFileParser:
                     return slope
 
     def update_ds_EGslope(self, ds_slope):
+        """updates energy gradient at downstream boundary condition"""
         slope_val = round(ds_slope, 5)
         with open(config.flow_filename, 'r', encoding='utf-8') as flow_plan:
             lines = flow_plan.readlines()
@@ -231,6 +206,7 @@ class FlowFileParser:
 
 
 class PlanFileParser:
+    """Makes changes to plan file, e.g. teton_springhill.p01"""
 
     def __init__(self, planfl_pth):
         self.planfile = planfl_pth
@@ -242,10 +218,9 @@ class PlanFileParser:
         self.end_time = config.end_time
         self.comp_interval = config.computation_interval
 
-
     def _create_dict(self):
+        """again, unsure why this is here"""
         out_dict = {}
-
         with open(self.planfile) as f:
             lines = f.readlines()
             self._lines = lines
@@ -256,11 +231,10 @@ class PlanFileParser:
                     pass
                 else:
                     out_dict[stdata[0]] = stdata[1]
-
         return out_dict
 
-
-    def update_datetime (self):
+    def update_datetime(self):
+        """Updates simulation date and time in plan file"""
         sim_date = f"Simulation Date={self.start_date},{self.start_time},{self.end_date},{self.end_time}\n"
         comp_int = f"Computation Interval={self.comp_interval}\n"
 
@@ -272,15 +246,10 @@ class PlanFileParser:
         with open(config.plan_filename, 'w', encoding='utf-8') as plan_file:
             plan_file.writelines(lines)
 
+    def update_simulation_date(self, hydrograph):  # not currently in use
+        """updates simulation date, depreciated"""
 
-    def update_simulation_date(self, hydrograph):   # not currently in use
-        """
-
-        :param hydrograph: pandas time-series (Series with datetimeindex)
-        :return: None, updates dictionary and file lines
-        """
-
-        #2400 time replacement
+        # 2400 time replacement
         def tm_replace(in_time_str):
             if in_time_str == '0000':
                 out_time_str = '2400'
@@ -310,7 +279,8 @@ class PlanFileParser:
             if 'Simulation Date' in line:
                 self._lines[i] = '{0}={1}\n'.format('Simulation Date', self._param_dict['Simulation Date'])
             elif 'Instantaneous Interval' in line:
-                self._lines[i] = '{0}={1}\n'.format('Instantaneous Interval', self._param_dict['Instantaneous Interval'])
+                self._lines[i] = '{0}={1}\n'.format('Instantaneous Interval',
+                                                    self._param_dict['Instantaneous Interval'])
             else:
                 pass
 

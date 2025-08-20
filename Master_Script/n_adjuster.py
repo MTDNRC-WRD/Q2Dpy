@@ -1,3 +1,5 @@
+"""Module that returns n value given trend type and parameters"""
+
 import numpy as np
 
 
@@ -19,6 +21,7 @@ def power(x, a, b):
 
 def hyper(x, a, b):
     return a / x + b
+
 
 def adjust_n(func, x, a, b):
     if func == 'linear':

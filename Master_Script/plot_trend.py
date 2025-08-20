@@ -1,8 +1,11 @@
-import pandas as pd
-import numpy as np
-from scipy.optimize import curve_fit
-import config
+"""Module that produces trendlines for relationship between modeled Q & channel n values"""
+
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.optimize import curve_fit
+
+import config
 
 
 class TrendLine:
@@ -98,7 +101,7 @@ class TrendLine:
         y = self.y
 
         def func(x, a, b):
-            return a/x + b
+            return a / x + b
 
         popt, pcov = curve_fit(func, x, y)
         a, b = popt
