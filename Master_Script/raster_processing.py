@@ -1,13 +1,16 @@
+"""Depreciated module, see shape_export.py"""
+
+from pathlib import Path
+
 # from osgeo import gdal
 import geopandas as gpd
-from pathlib import Path
 import pandas as pd
 import rasterio as rio
 
 ## Note: csv fields must be set as id, x, y, z ##
 
-#TODO
-#call template raster to define coordine system, look at shape export
+# TODO
+# call template raster to define coordine system, look at shape export
 
 GIS_DIRECTORY = Path(r'S:\Water_Management\Site Models\43B 05990 Mill Cr nr Emigrant\HECRAS\GIS')
 TEMPLATE_RASTER = Path(r'C:\Users\CND367\Downloads\template.tif')
@@ -38,7 +41,6 @@ if PROCESS_DTM is True:
             height=raster_raw.height) as dst:
         dst.write(raster_raw, indexes=1)
 
-
 if PROCESS_XY is True:
     output_path = str(Path.joinpath(GIS_DIRECTORY, OUTPUT_SHP))
     df = pd.read_csv(XYZ_DATA)
@@ -46,8 +48,6 @@ if PROCESS_XY is True:
     gdf = gpd.GeoDataFrame(df, geometry=geo)
     gdf.to_file(filename=output_path, driver='ESRI Shapefile')
     print('shapefile saved :)')
-
-
 
 # # Alternative rasterize method using gdal ##
 # if PROCESS_DTM is True:

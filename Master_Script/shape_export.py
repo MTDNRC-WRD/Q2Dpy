@@ -1,20 +1,25 @@
-import pandas as pd
-import config
-from model import HecRas
+"""Module creates a shapefile or geojson of inundated area from output wse raster"""
+
 import geopandas as gpd
+import pandas as pd
 import rasterio as rio
-from rasterio import features, enums
-from shapely import geometry
 from osgeo import gdal
 from osgeo.gdalconst import GA_Update
-import json
+from rasterio import features, enums
+from shapely import geometry
 
+import config
+from model import HecRas
+
+
+# import json
 
 # function needs terrain raster and flow area grid in gis directory
 def export_shapefile():
+    """creates an inundation area shapefile given the wse raster output from RAS and the terrain raster"""
     # this outputs wse of all cells for last iteration
     if config.verbose is True:
-            print("Exporting results...")
+        print("Exporting results...")
     working_folder = config.gis_directory
     EPSG = config.EPSG
 
@@ -93,6 +98,7 @@ def export_shapefile():
 
         # print("Merging vector shapes...")
         gdf_merged = gdf.dissolve().explode(index_parts=True)
+
         # import libpysal  # More efficient way?
         # # create spatial weights matrix
         # W = libpysal.weights.Queen.from_dataframe(gdf)
@@ -109,12 +115,11 @@ def export_shapefile():
 
 
 def saveas_geojson(stage):
+    """converts the shapefile to a geojson"""
     stage = str(round(stage, 2))
     shpfile = gpd.read_file(f'{config.gis_directory}/inundation.shp')
     new_shpfile = shpfile.to_crs('epsg:4326')
     new_shpfile.to_file(f'{config.geojson_directory}/{stage}.geojson', driver='GeoJSON')
     print(f"shapefile saved as '{stage}.geojson'")
 
-
 # export_shapefile()
-

@@ -1,15 +1,16 @@
-import requests
+"""Contains code for pulling current discharge from specified gage site"""
+
 import datetime as dt
 
-
+import requests
 
 SERVER_NAME = 'dnrhln6386.state.mt.ads'
-USER_NAME = 'DNRC'
-PASSWORD = 'DNRC'
+USER_NAME = '****'
+PASSWORD = '****'
 aveID = 'a81b273b22fa4de0bd0954a39dd2ada4'
 instID = 'f449c1fa98f4486895af43af618c7eeb'
 #  Directory not used, could pull id from csv by location id
-DIRECTORY = r"\\DNRHLN6386.state.mt.ads\Fileshare$\Aquarius_Alarms\WSB/"
+DIRECTORY = r'\\DNRHLN6386.state.mt.ads\Fileshare$\Aquarius_Alarms\WSB'
 
 
 def format_timestamp(time):
@@ -83,5 +84,3 @@ def get_site_Q():
             q_val = 0
 
     return q_val
-
-
