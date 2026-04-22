@@ -93,9 +93,17 @@ class FlowFileParser:
         with open(config.flow_filename, 'r', encoding='utf-8') as flow_plan:
             lines = flow_plan.readlines()
             for num, line in enumerate(lines, 0):
-                if "Flow Hydrograph" in line:
-                    num = int(num)
-                    break
+                if "Boundary Location=" in line:
+                    bondry_num = int(num)
+
+                    if config.us_bc in line:
+                        counter = 0
+                        for line in lines[bondry_num:]:
+                            if "Flow Hydrograph" in line:
+                                num = int(num) + counter
+                                break
+                            counter += 1
+                        break
 
             if config.change_sim_time is True:
                 entries = config.sim_time_hr * 4
