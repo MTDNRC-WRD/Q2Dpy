@@ -175,15 +175,10 @@ class HecRas(HydraulicModel):
         for i in new_n_vals:
             land_class_list.append(i[0])
         if config.structures is True:
-            struct_key = config.STRUCTURE_PARAM.encode()
-            channel_key = config.channel_region.encode()
-            if struct_key in new_params and config.independent_structures is True:
-                br_n_val = new_params[struct_key]
-            elif channel_key in new_params:
-                br_n_val = new_params[channel_key]
-            else:
-                raise KeyError(f"structures = true, but no n was given for channel_region "
-                               f"'{config.channel_region}' or '{config.STRUCTURE_PARAM}'.")
+            # independent: the calibrated structure n; otherwise channel_region n + structure_offset
+            br_n_val = config.structure_n_from(new_params)
+            if config.verbose is True:
+                print(f"structure n: {br_n_val}")
 
             with h5py.File(geometry_hdf, 'r+') as rslt:
                 structure_n = rslt["Geometry/Structures/Mannings Data"]

@@ -46,6 +46,37 @@ STRUCTURE_PARAM = "Structures"   # name Q2Dpy uses for the structure n; not a la
 channel_region = _flat.get("channel_region", "Channel")
 
 
+def _parse_structure_offset(value):
+    """TOML has no null, so 'no offset' can be: key left out, 0, or the string "none".
+    Anything else is returned unchanged and type-checked in validate()."""
+    if value is None:
+        return 0.0
+    if isinstance(value, str) and value.strip().lower() in ("", "none"):
+        return 0.0
+    return value
+
+
+# added to the channel_region n to get the structure n (only when independent_structures is false)
+structure_offset = _parse_structure_offset(_flat.get("structure_offset"))
+
+
+def structure_n_from(params):
+    """Structure n for a {region name (bytes): n} dict of new parameter values.
+
+    independent_structures = true : the calibrated 'Structures' value.
+    otherwise                     : the channel_region n + structure_offset.
+    """
+    struct_key = STRUCTURE_PARAM.encode()
+    channel_key = channel_region.encode()
+    if independent_structures is True and struct_key in params:
+        return params[struct_key]
+    if channel_key in params:
+        offset = 0.0 if independent_structures is True else structure_offset
+        return round(params[channel_key] + offset, 6)
+    raise KeyError(f"structures = true, but no n was given for channel_region "
+                   f"'{channel_region}' or '{STRUCTURE_PARAM}'.")
+
+
 def structure_start_n():
     """Starting structure n for independent_structures: the channel_region starting
     value if it is calibrated, otherwise the first Man_n_vals entry."""
@@ -246,6 +277,8 @@ def validate():
     errors, warnings = [], []
     cal_modes = (cal_observed, cal_indirect, cal_EG_slope)
     is_cal = any(m is True for m in cal_modes)
+    _offset_is_number = (isinstance(structure_offset, (int, float))
+                         and not isinstance(structure_offset, bool))
 
     # ---- files
     for label, p in (("project", prj_filename), ("geometry", geom_filename),
@@ -349,8 +382,39 @@ def validate():
         if cal_indirect is True and Q_params_cfs <= 0:
             errors.append("Q_params_cfs must be greater than 0.")
 
+        # structure n = channel n + structure_offset must stay inside (0, 1)
+        if (_offset_is_number and structures is True and independent_structures is not True
+                and structure_offset != 0 and channel_region in Man_n_params):
+            ch = list(Man_n_params).index(channel_region)
+            start = Man_n_vals[ch] + structure_offset
+            if not 0 < start < 1:
+                errors.append(f"structure_offset {structure_offset:+g} gives a starting structure n of "
+                              f"{start:g} (channel_region '{channel_region}' = {Man_n_vals[ch]:g}); "
+                              "it must be between 0 and 1.")
+            if (cal_observed is True and cal_EG_slope is not True) or cal_indirect is True:
+                # bounds order: friction slopes (cal_indirect + cal_EG_slope only), then n regions
+                row = ch + (len(friction_slope) if (cal_indirect is True and cal_EG_slope is True) else 0)
+                if row < len(bounds):
+                    lo, hi = bounds[row]
+                    if lo + structure_offset <= 0 or hi + structure_offset >= 1:
+                        errors.append(f"structure_offset {structure_offset:+g} pushes the structure n out of "
+                                      f"(0, 1) at the '{channel_region}' bounds ({lo:g}, {hi:g}): "
+                                      f"structure n would span {lo + structure_offset:g} to "
+                                      f"{hi + structure_offset:g}.")
+
     if structures is True and (not isinstance(channel_region, str) or not channel_region):
         errors.append('channel_region must be the name of a land-cover region, e.g. "Channel".')
+
+    # ---- structure offset
+    # (bool is a subclass of int, so `true` has to be rejected explicitly)
+    if isinstance(structure_offset, bool) or not isinstance(structure_offset, (int, float)):
+        errors.append(f'structure_offset must be a number, 0, "none", or left out; got {structure_offset!r}.')
+    elif structure_offset != 0:
+        if structures is not True:
+            warnings.append("structure_offset is set but structures = false; it is ignored.")
+        elif independent_structures is True:
+            warnings.append("structure_offset is set but independent_structures = true; it is ignored "
+                            "(the structure n is calibrated separately).")
 
     # ---- rating curve
     if gen_ratecurv is True:
@@ -377,6 +441,12 @@ def validate():
         elif has_struct and independent_structures is not True:
             warnings.append(f"n_regions includes '{STRUCTURE_PARAM}' but independent_structures = false; "
                             f"structures get the '{channel_region}' n instead.")
+        if (_offset_is_number and structures is True and independent_structures is not True
+                and structure_offset != 0 and channel_region in n_regions):
+            i = list(n_regions).index(channel_region)
+            if min_n[i] + structure_offset <= 0 or max_n[i] + structure_offset >= 1:
+                errors.append(f"structure_offset {structure_offset:+g} pushes the structure n out of (0, 1) "
+                              f"over the '{channel_region}' min_n/max_n ({min_n[i]:g}, {max_n[i]:g}).")
         if (structures is True and not (has_struct and independent_structures is True)
                 and channel_region not in n_regions):
             errors.append(f"structures = true without an independent '{STRUCTURE_PARAM}' trend copies the n "
@@ -423,4 +493,3 @@ def validate():
         print(f"Config warning: {w}")
     if errors:
         raise SystemExit("Config errors:\n  - " + "\n  - ".join(errors))
-

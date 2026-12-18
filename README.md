@@ -87,6 +87,8 @@ conda env create -f environment.yml
 conda activate q2dpy
 ```
 
+The repository also includes `env_q2dpy.yml`, an export of the development environment (Windows, Python 3.13, `pywin32` and `sambo` installed through pip). `conda env create -f env_q2dpy.yml` recreates it exactly, which is the safest choice if you want the versions the code was tested with.
+
 ### Option B: venv + pip
 
 Only if you already have working wheels for GDAL and rasterio:
@@ -138,7 +140,8 @@ Make sure Python and HEC-RAS have the same bitness. A 32-bit Python cannot attac
 ## Project layout
 
 ```
-Q2Dpy_v2.0/
+Q2Dpy/
+  env_q2dpy.yml           conda environment export (Windows)
   q2dpy/                  code (run everything from this folder)
     main.py               entry point and workflow selection
     config.py             loads one site TOML, creates run folders, validates settings
@@ -166,7 +169,7 @@ Q2Dpy_v2.0/
       run_report.py       optional script: edit a path and build a report
   configs/
     template.toml         example site config
-    legacy/               older configs and the legacy converter
+    legacy/               older configs and the legacy converter (_py_to_toml.py)
   test_data/              example HEC-RAS project for smoke tests
 ```
 
@@ -195,6 +198,7 @@ Checklist before the first run:
 4. The mesh shapefile (exported from RAS Mapper with a `CellIndex` field) is in `GIS/`.
 5. The observation CSV is in `Input/` (see [Input and output files](#input-and-output-files)).
 6. The model's preprocessed files are current. If the geometry changed, open it in the GUI and recompute once.
+7. If the model has bridges or culverts and you want Q2Dpy to set their Manning's n (`structures = true`), each structure must have a single n value. See [Structure Manning's n](#structure-mannings-n-bridges-and-culverts).
 
 ---
 
@@ -236,13 +240,14 @@ Optional keys have defaults in `reporting/data.py` or are checked in `config.val
 | `early_stop` | `true` ends the optimization once the objective values flatten out (optional, default `false`) |
 | `early_stop_tol` | Standard deviation of the last 2(n+1) objective values below which the run stops. Same units as the objective (m for RMSE). Required when `early_stop = true`; 1e-4 is a good starting point |
 | `structures`, `channel_region`, `independent_structures` | Assign the channel n to bridges / culverts; `independent_structures` calibrates a separate structure n (requires `structures`). `channel_region` is the landcover region that `structures` mirrors when `independent_structures` is false; optional, default `"Channel"`|
+| `structure_offset` | Optional. A number added to the `channel_region` n to get the structure n, so `0.005` fixes structures 0.005 above the channel and `-0.005` fixes them 0.005 below. `0`, `"none"` or leaving the key out gives the channel n. TOML has no null, so write `"none"` as a quoted string. Only used when `structures = true` and `independent_structures = false`; otherwise it is ignored with a warning. It is not calibrated, so it adds no row to `bounds` or `i0_guess` |
 | `set_friction_slope`, `upstream_friction_slope`, `downstream_friction_slope` | Override boundary friction slopes before the first run |
 | `FS_params` | `["us_fs", "ds_fs"]`; either or both when `cal_EG_slope` is on. `us_fs` must come first |
 | `Man_n_params`, `Man_n_vals` | Land-cover region names to calibrate and their starting n values |
 | `Q_params`, `Q_params_cfs` | Name of the discharge parameter in the log, and the starting / fixed discharge in cfs |
 | `bounds`, `i0_guess` | Lower/upper bound and initial-simplex range per parameter |
 
-**Parameter order for `bounds` and `i0_guess`:** friction slopes (if used), then Manning's n regions (then the structure n if independent), then discharge last for `cal_indirect`. The number of rows must equal the number of calibrated parameters. The report uses the same order to attach bounds to each parameter, so a wrong count means no bounds in the report.
+**Parameter order for `bounds` and `i0_guess`:** friction slopes (if used), then Manning's n regions (then the structure n if independent), then discharge last for `cal_indirect`. The number of rows must equal the number of calibrated parameters. The report uses the same order to attach bounds to each parameter, so a wrong count means no bounds in the report. `structure_offset` is a fixed setting, not a parameter, so it never adds a row.
 
 ### `[options]`
 
@@ -309,6 +314,7 @@ On start-up, `config.validate()` checks the whole config before any model run an
 - **Run mode:** a mode is selected, `cal_observed` and `cal_indirect` are not both on, `gen_ratecurv` and `sim_event` are not combined with each other or with a calibration, and `batch_process` is used with `cal_observed` only.
 - **Calibration:** `Man_n_vals` and `Man_n_params` match in length, the objective function and algorithm are recognized, `FS_params` is valid, `early_stop_tol` is set when `early_stop` is on, and `max_runs` is a positive whole number.
 - **Bounds:** `bounds` and `i0_guess` have one row per calibrated parameter, each row is (low, high) with low below high, and every starting value lies inside its bounds. An `i0_guess` range that extends outside its bounds gives a warning.
+- **Structures:** `independent_structures` requires `structures`; `channel_region` is in `Man_n_params` (or `n_regions` for a rating curve) when structures copy its n; `structure_offset` is a number; and the channel n plus the offset stays between 0 and 1 at the starting value and across the `bounds` (or `min_n` / `max_n`). A nonzero offset that will be ignored gives a warning.
 - **Rating curve and event settings:** the discharge range and `q_divisions`, the trend-line lists and function types, the simulation start and end dates and times, and `sim_time_hr`.
 - **General:** `hec_version` is digits, `EPSG` starts with `EPSG:`, and `report_tol_m` is positive when set.
 
@@ -470,6 +476,23 @@ With `batch_process = true`, each row of the observation file is calibrated on i
 
 Batch mode currently supports `cal_observed` only. When all rows are finished, a batch report is built (see [Batch reports](#batch-reports)).
 
+### Structure Manning's n (bridges and culverts)
+
+With `structures = true`, every model run writes a Manning's n to the bridges and culverts in the geometry, in addition to the land-cover regions. The value depends on two more settings:
+
+| Settings | Structure n |
+|---|---|
+| `independent_structures = false` | The `channel_region` n, plus `structure_offset` if one is given |
+| `independent_structures = true` | Its own calibrated parameter, listed after the Manning's n regions in `bounds` and `i0_guess`. It starts at the `channel_region` starting n. `structure_offset` is ignored |
+
+Example: with the channel at 0.035 and `structure_offset = 0.005`, structures get 0.040 on every run; with `-0.005` they get 0.030. The offset is applied to whatever channel n the optimizer is trying, so it never compounds from one iteration to the next.
+
+- `structure_offset` is a fixed setting, not a calibrated parameter. It adds no row to `bounds` or `i0_guess`.
+- `config.validate()` stops the run before HEC-RAS starts if the channel n plus the offset would leave the range 0 to 1 anywhere in the `bounds` (or `min_n` / `max_n` for a rating curve).
+- The value is written to `Geometry/Structures/Mannings Data` in the geometry HDF and to the `Conn BR: BR Mann=` / `XS Mann=` entries of the geometry text file. Only a single n per structure is supported. A structure with several station/n pairs stops the run with a `NotImplementedError`.
+- `model_iterations.csv` records the value that was written in a `Structures` column, offset included.
+- In a rating curve with `adjust_n_rating`, the offset applies in the same way (the structure n follows the `channel_region` trend). `rating_curve.csv` only lists the `n_regions` values, so the structure n is not a column there.
+
 ### Rating curve
 
 For each discharge (from `Q_list.csv`, or `q_divisions` steps between `min_cfs` and `max_cfs`), Q2Dpy sets the flow, optionally sets the discharge-dependent Manning's n, runs the plan, and appends a row to `rating_curve.csv`: orifice elevation, WSE, stage in m and ft, discharge in m3/s and cfs, and the n values used. Inundation shapefiles / GeoJSONs can be exported per run.
@@ -512,7 +535,7 @@ To build the n-versus-Q trend, put calibrated results in `Input/trendline.csv` a
 
 | File | Contents |
 |---|---|
-| `model_iterations.csv` | One row per model run: parameter values, discharge, friction slopes, `iteration`, `Obj_Func_Value`, `Obj_Std` (std of the last two simplexes' objective values). Batch runs also have `Batch_Row`, `Q(cfs)`, `Elev_m` and `Modeled_WSE` |
+| `model_iterations.csv` | One row per model run: parameter values (including `Structures` when `structures = true`), discharge, friction slopes, `iteration`, `Obj_Func_Value`, `Obj_Std` (std of the last two simplexes' objective values). Batch runs also have `Batch_Row`, `Q(cfs)`, `Elev_m` and `Modeled_WSE` |
 | `wse_profiles_output.csv` | Observation points with a column `I<n>` of modeled WSE for each iteration (not written in batch mode) |
 | `batch_results.csv` | Last logged iteration of each batch row; the source of the batch summary plot |
 | `rating_curve.csv` | Stage-discharge results |
@@ -541,7 +564,7 @@ The config TOML and a copy of every file that was in `Input/` when the run start
 
 ## Converting legacy configs
 
-Older runs used a Python `config.py`. `py_to_toml.py` (in `configs/legacy`) converts a tree of those files to the TOML format:
+Older runs used a Python `config.py`. `_py_to_toml.py` (in `configs/legacy`) converts a tree of those files to the TOML format:
 
 ```
 legacy/<site folder>/<any config>.py   ->   configs/<site folder, lowercase>_<file name>.toml
@@ -582,6 +605,18 @@ The key is missing from the TOML, or it is in a section that is not flattened (`
 
 **`Config errors: early_stop = true requires early_stop_tol > 0`**
 Add `early_stop_tol` to `[calibration]`.
+
+**`Config errors: structure_offset ... pushes the structure n out of (0, 1)`**
+The channel n plus the offset would reach 0 or 1 somewhere in the search range. The message shows the resulting range. Use a smaller offset, or raise the lower `bounds` of the `channel_region` row (or `min_n` for a rating curve). HEC-RAS cannot take a structure n outside that range.
+
+**`Config errors: structure_offset must be a number, 0, "none", or left out`**
+The value is not numeric. TOML has no null, so write `structure_offset = "none"` with quotes (a bare `none` does not parse), and `true` / `false` are not accepted.
+
+**`NotImplementedError: this structure has N station/n values`**
+A bridge or culvert in the geometry has more than one station/n pair, and Q2Dpy writes a single value per structure. Simplify the structure in HEC-RAS or set `structures = false` and handle its n in the GUI.
+
+**`KeyError: structures = true, but no n was given for channel_region`**
+`channel_region` is not one of the regions being changed. Add it to `Man_n_params` (or `n_regions` for a rating curve), or set `channel_region` to a region that is.
 
 **Early stopping never triggers, or triggers too early**
 Open `model_iterations.csv` (or the convergence figure in the report) and look at `Obj_Std`. If it never drops below `early_stop_tol`, the tolerance is too strict for that site. If it drops below the tolerance during the initial convergence, it is too loose. Remember `Obj_Std` is empty until the window of 2 x (n + 1) runs is full, and the run only stops at the end of an iteration.
@@ -628,5 +663,6 @@ Run commands from the `q2dpy` folder with the environment active. Modules inside
 - **Objective function structure.** `calc_obj_function` in `calibration.py` is a coordinator over small functions: `apply_trial_parameters`, `run_and_read_wse`, `collect_param_row`, `score_model`, `log_iteration` and `log_wse_profile`. Change behavior in the small function, not in the coordinator. Per-optimization state (the convergence tracker and the repeat cache) is created in `optimize_model` and bound with `functools.partial`, not stored in module-level variables.
 - **Reporting structure.** `data.py` loads files and does the analysis with no plotting and no dependency on `config.py`; `plots.py` only draws; `builder.py` wires them together. To add a report type, subclass `CalibrationReport`, override the `extra_plots` and `extra_summary` hooks (or `run`, as `BatchReport` does), and select it in `make_report`. `batch.py` holds `BatchReport` and is imported inside `make_report` to avoid a circular import with `builder.py`.
 - **Regression checks.** Before and after any refactor, run a short calibration (`max_runs = 5`) on the test project with `early_stop = false` and compare `model_iterations.csv`. Differences in the fourth significant figure are expected only when unit constants change. Repeat trials are skipped by the cache, so row counts can drop compared with runs made before it existed.
-- **Deprecated.** `raster_processing.py` is superseded by `shape_export.py`. `FlowFileParser.update_unsteady_flow` and `PlanFileParser.update_simulation_date` are marked deprecated in their docstrings. The old notebook reports (`HECRAS_Calibration_Report.ipynb`, `HECRAS_Indirect_Report.ipynb`) were replaced by the `reporting` package.
-- **Known loose ends.** `generate_ratingcurve` and `sim_event` assume the first observation point is the gauge cell. Batch mode is implemented for `cal_observed` only. `HydraulicModel` is an empty base class.
+- **Structure n.** Anything that needs the structure n calls `config.structure_n_from(params)`, which applies `independent_structures` and `structure_offset`. `change_Base_Mannings` (what is written to the geometry) and `collect_param_row` (what is logged) both use it, so the two cannot disagree. Do not rebuild that logic inline.
+- **Deprecated.** `FlowFileParser.update_unsteady_flow` and `PlanFileParser.update_simulation_date` are marked deprecated in their docstrings. The old notebook reports (`HECRAS_Calibration_Report.ipynb`, `HECRAS_Indirect_Report.ipynb`) were replaced by the `reporting` package.
+- **Known loose ends.** `generate_ratingcurve` and `sim_event` assume the first observation point is the gauge cell. Batch mode is implemented for `cal_observed` only. `HydraulicModel` is an empty base class. The structure n is not a column of `rating_curve.csv`.

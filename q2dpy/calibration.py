@@ -150,10 +150,8 @@ def collect_param_row(hecmodel, new_n):
             raise ValueError("config.structures needs a Manning's n calibration mode "
                              "(cal_observed or cal_indirect)")
         param_names.append(config.STRUCTURE_PARAM)
-        if config.independent_structures is True:
-            param_vals = np.append(param_vals, new_n[config.STRUCTURE_PARAM.encode()])
-        else:
-            param_vals = np.append(param_vals, new_n[config.channel_region.encode()])
+        # same value change_Base_Mannings wrote to the geometry (includes structure_offset)
+        param_vals = np.append(param_vals, config.structure_n_from(new_n))
 
     return dict(zip(param_names, param_vals.tolist()))
 

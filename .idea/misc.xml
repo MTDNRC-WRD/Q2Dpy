@@ -2,9 +2,6 @@
 <project version="4">
   <component name="Black">
     <option name="cmdArguments" value="--line-length 120" />
-    <option name="enabledOnReformat" value="true" />
-    <option name="executionMode" value="BINARY" />
-    <option name="pathToExecutable" value="C:\Users\CND367\AppData\Roaming\Python\Python311\Scripts\black.exe" />
     <option name="sdkName" value="ras_dev" />
   </component>
   <component name="ProjectRootManager" version="2" project-jdk-name="ras_dev" project-jdk-type="Python SDK" />
